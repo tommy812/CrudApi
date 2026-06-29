@@ -1,0 +1,23 @@
+.settings-page {
+  .settings-card {
+    transition: all 0.3s ease;
+    height: 100%;
+    
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+  }
+  
+  .MuiSwitch-root {
+    margin: 0 16px;
+  }
+  
+  .MuiIconButton-root {
+    transition: transform 0.2s ease;
+    
+    &:hover {
+      transform: scale(1.1);
+    }
+  }
+} 

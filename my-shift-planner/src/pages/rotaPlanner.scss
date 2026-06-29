@@ -1,0 +1,104 @@
+.rota-planner {
+    width: 100%;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+
+.rota-planner-fullpage {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    
+    & > div {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+}
+
+.planner-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.planner-nav-center {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.week-date {
+    margin: 0 1rem;
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.nav-arrow {
+    background: none;
+    border: 1px solid #ccc;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.2rem;
+}
+
+.planner-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.action-btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid #ccc;
+    background-color: #f9f9f9;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background-color 0.3s ease;
+
+    &:hover {
+        background-color: #e9e9e9;
+    }
+
+    &.danger {
+        background-color: #ffeeee;
+        border-color: #ffcccc;
+        color: #d32f2f;
+
+        &:hover {
+            background-color: #ffdddd;
+        }
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.planner-datepicker {
+    padding: 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background-color: white;
+    min-width: 150px;
+}
+
+.table-container {
+    position: relative;
+    flex: 1;
+    overflow: auto !important;
+    height: 100%;
+}

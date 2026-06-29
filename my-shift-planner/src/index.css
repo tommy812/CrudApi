@@ -1,0 +1,44 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+  }
+  
+  #root {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    position: fixed;
+  }
+
+  /* Root element for our tooltip portal */
+  #tooltip-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 9999999;
+  }
+
+  /* Ensure tooltips always appear above other elements */
+  .recharts-tooltip-wrapper {
+    z-index: 999999 !important;
+    pointer-events: none !important;
+    filter: drop-shadow(0px 2px 8px rgba(0,0,0,0.2)) !important;
+  }
+  
+  /* Fix tooltip positioning relative to the viewport */
+  .recharts-tooltip-wrapper,
+  .recharts-default-tooltip {
+    pointer-events: none;
+  }
+
+  /* Force tooltips to stay on top of all content */
+  .recharts-tooltip-wrapper > * {
+    z-index: 999999 !important;
+  }

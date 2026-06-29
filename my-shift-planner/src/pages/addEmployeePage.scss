@@ -1,0 +1,33 @@
+.add-employee-page {
+  .role-chip {
+    margin-right: 8px;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .MuiFormHelperText-root.Mui-error {
+    margin-left: 0;
+  }
+
+  .MuiPaper-root {
+    transition: box-shadow 0.3s ease;
+    
+    &:hover {
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    }
+  }
+  
+  .MuiButton-root {
+    min-width: 120px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    
+    &:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    &:active:not(:disabled) {
+      transform: translateY(0);
+    }
+  }
+} 

@@ -1,0 +1,58 @@
+.employee-profile-page {
+  .employee-avatar {
+    width: 120px;
+    height: 120px;
+    margin-bottom: 16px;
+  }
+
+  .role-chip {
+    margin-right: 8px;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .shift-item {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    padding: 12px 0;
+  }
+
+  .shift-time {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .shift-role {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .unavailability-status {
+    margin-left: 8px;
+    &.approved {
+      background-color: rgba(76, 175, 80, 0.1);
+      color: #2e7d32;
+    }
+    &.pending {
+      background-color: rgba(255, 152, 0, 0.1);
+      color: #ed6c02;
+    }
+    &.rejected {
+      background-color: rgba(244, 67, 54, 0.1);
+      color: #d32f2f;
+    }
+  }
+
+  .tab-content {
+    padding: 24px 0;
+  }
+
+  .no-data-message {
+    text-align: center;
+    padding: 32px 0;
+    color: rgba(0, 0, 0, 0.6);
+  }
+} 

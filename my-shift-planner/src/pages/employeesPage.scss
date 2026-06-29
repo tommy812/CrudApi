@@ -1,0 +1,63 @@
+.employees-page {
+  .employees-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .filters-container {
+    padding: 16px;
+    margin-bottom: 24px;
+  }
+
+  .employees-table-container {
+    margin-bottom: 24px;
+    
+    .MuiTableContainer-root {
+      border-radius: 8px;
+    }
+
+    .MuiTableCell-head {
+      font-weight: 600;
+    }
+  }
+
+  .sortable-header {
+    cursor: pointer;
+    
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+  }
+
+  .employee-row {
+    cursor: pointer;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background-color: rgba(25, 118, 210, 0.04);
+    }
+  }
+
+  .employee-role-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .employee-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .employee-avatar {
+    background-color: #1976d2;
+  }
+  
+  .no-results {
+    text-align: center;
+    padding: 40px 0;
+  }
+} 

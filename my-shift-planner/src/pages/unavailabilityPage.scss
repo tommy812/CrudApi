@@ -1,0 +1,84 @@
+.unavailability-page {
+  .page-header {
+    margin-bottom: 24px;
+  }
+
+  .filters-container {
+    margin-bottom: 24px;
+  }
+  
+  .tabs-container {
+    overflow: hidden;
+    border-radius: 8px;
+  }
+  
+  .sortable-header {
+    cursor: pointer;
+    user-select: none;
+    
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+  }
+  
+  .unavailability-row {
+    cursor: pointer;
+    transition: background-color 0.2s;
+    
+    &.pending {
+      background-color: rgba(255, 167, 38, 0.05);
+      
+      &:hover {
+        background-color: rgba(255, 167, 38, 0.1);
+      }
+    }
+    
+    &.approved {
+      background-color: rgba(76, 175, 80, 0.05);
+      
+      &:hover {
+        background-color: rgba(76, 175, 80, 0.1);
+      }
+    }
+    
+    &.rejected {
+      background-color: rgba(244, 67, 54, 0.05);
+      
+      &:hover {
+        background-color: rgba(244, 67, 54, 0.1);
+      }
+    }
+  }
+  
+  .MuiTableHead-root {
+    .MuiTableCell-root {
+      font-weight: 600;
+      background-color: rgba(0, 0, 0, 0.02);
+    }
+  }
+  
+  .MuiTabs-indicator {
+    height: 3px;
+  }
+  
+  .MuiTab-root {
+    font-weight: 600;
+    text-transform: none;
+  }
+  
+  .MuiDialog-paper {
+    overflow-x: hidden;
+  }
+  
+  .MuiAvatar-root {
+    text-transform: uppercase;
+  }
+  
+  .MuiIconButton-root {
+    transition: transform 0.2s ease;
+    
+    &:hover {
+      transform: scale(1.1);
+    }
+  }
+} 

@@ -1,0 +1,990 @@
+$thead-height: 70px; // Reduce the header height for more content space
+$container-padding: 0; // Remove padding to maximize space
+
+// Update the container to fill the viewport
+.table-container {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  padding: $container-padding;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+// Make the wrapper fill remaining space and scroll
+.table-scroll-wrapper {
+  flex: 1;
+  overflow: auto !important; // Force scrolling with !important
+  position: relative;
+  margin: 0;
+  max-height: 100%;
+  height: 100%;
+  
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #bdbdbd;
+    border-radius: 4px;
+  }
+  
+  &::-webkit-scrollbar-thumb:hover {
+    background: #9e9e9e;
+  }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e0e0e0; // Lighter border
+  font-family: 'Roboto', Arial, sans-serif; // More modern font
+  table-layout: fixed; /* Ensures fixed column widths */
+  box-sizing: border-box; // Ensure box sizing is consistent
+  min-width: 800px; // Add a minimum width to ensure horizontal scrolling works
+  
+  * {
+    box-sizing: border-box; // Apply box-sizing to all table elements
+  }
+
+  thead {
+    position: sticky;
+    top: 0; // Entire thead sticks at the top
+    z-index: 10;
+    background-color: #f5f5f5; // Light gray background for header
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); // Add subtle shadow for separation
+
+    tr {
+      th {
+        padding: 0.75rem 0.5rem;
+        border: 1px solid #e0e0e0; // Lighter borders
+        text-align: center;
+        font-weight: 500; // Not too bold
+        font-size: 0.9rem;
+        width: 100px; /* Fixed width for all columns */
+        color: #424242; // Darker gray for better readability
+        background-color: #f5f5f5; // Ensure background is applied to each cell
+        
+        &:first-child {
+          position: sticky;
+          left: 0;
+          z-index: 11; // Higher than regular header for overlap
+          border-right: 2px solid #e0e0e0; // More visible separator
+        }
+      }
+    }
+  }
+
+  tbody {
+    position: relative;
+    z-index: 1;
+    tr {
+      height: 85px; // Increased height for all rows to fit notes
+      max-height: none; // Remove max height constraint
+      
+      &:nth-child(even) {
+        background-color: #fafafa; // Very light gray for even rows
+      }
+
+      td {
+        padding: 0.5rem;
+        border: 1px solid #e0e0e0; // Lighter borders
+        text-align: center;
+        vertical-align: top;
+        width: 100px;
+        height: 85px; // Match row height
+        max-height: none; // Remove max height constraint
+        overflow: visible; // Allow content to be visible
+        white-space: normal; // Allow text wrapping
+        text-overflow: clip;
+        
+        &:first-child {
+          position: sticky;
+          left: 0;
+          z-index: 7; // Lower than role row but higher than regular cells
+          background-color: inherit; // Inherit from row to maintain striping
+          border-right: 2px solid #e0e0e0; // More visible separator
+        }
+      }
+
+      .shift-container {
+        vertical-align: top;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem; // Reduced space between shifts
+        height: 100%;
+        max-height: none; // Set to 'none' to prevent scrolling
+        overflow: visible; // Allow content to be visible
+      }
+
+      .shift {
+        background-color: #f5f5f5;
+        padding: 0.35rem 0.5rem; // Slightly more padding
+        border: 1px solid #e0e0e0;
+        border-radius: 4px; // Smaller corners
+        margin-bottom: 0.3rem; // More space between shifts
+        cursor: move;
+        transition: box-shadow 0.2s ease, transform 0.2s ease;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        font-size: 0.85rem; // Slightly smaller font
+        display: flex;
+        flex-direction: column;
+        
+        &:hover {
+          box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+          transform: translateY(-1px);
+        }
+      }
+
+      .shift-role {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #555;
+        margin-bottom: 0.1rem;
+      }
+
+      .shift-time {
+        font-size: 0.85rem;
+        color: #333;
+        margin-bottom: 0.1rem; // Less space
+      }
+
+      .shift-break {
+        font-size: 0.8rem;
+        color: #666;
+        margin-bottom: 0.1rem; // Less space
+      }
+
+      .shift-notes {
+        font-size: 0.75rem;
+        color: #757575;
+        font-style: italic;
+        overflow: visible;
+        white-space: normal; // Allow text to wrap
+        line-height: 1.2em;
+        margin-top: 0.1rem;
+        word-break: break-word; // Break long words if needed
+      }
+    }
+
+    .total-shifts {
+      font-weight: 500;
+      background-color: #e8f4f8; // Light blue background
+      text-align: center;
+    }
+  }
+}
+
+.total-weekly-hours {
+  font-weight: 500;
+  background-color: #e8f4f8; // Light blue background
+  text-align: center;
+  color: #333;
+}
+
+.publish-button {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 1rem;
+
+  &:hover {
+    background-color: #45a049;
+  }
+}
+
+.role-row {
+  background-color: #eef2f7; // Slightly blue-ish background
+  cursor: pointer;
+  font-weight: 500;
+  position: relative; // Keep as relative
+  z-index: 1; // Lower z-index
+  transition: background-color 0.2s ease;
+  border-bottom: 1px solid #ddd; // Add a clearly visible bottom border
+  display: table-row; // Ensure proper display
+  width: 100%; // Ensure it takes full width
+  height: 40px !important; // Override the default row height for role rows
+  max-height: 40px !important;
+  
+  &:hover {
+    background-color: #e3e9f2;
+  }
+  
+  td {
+    position: relative; // Keep as relative
+    background-color: #eef2f7; // Match the row background
+    padding: 0.4rem 0.5rem !important;
+    border: 1px solid #e0e0e0;
+    vertical-align: middle; // Ensure vertical alignment
+    height: 40px !important;
+    max-height: 40px !important;
+    
+    &:hover {
+      background-color: #e3e9f2;
+    }
+  }
+
+  .role-header {
+    text-align: left;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.95rem;
+    position: relative;
+    padding-left: 1.5rem;
+    vertical-align: middle; // Ensure vertical alignment
+    box-sizing: border-box; // Apply box sizing
+    width: 100%; // Full width
+    
+    &::before {
+      content: '▼';
+      position: absolute;
+      left: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.65rem;
+      transition: transform 0.2s ease;
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      line-height: 10px;
+      text-align: center;
+    }
+    
+    &.collapsed::before {
+      transform: translateY(-50%) rotate(-90deg);
+    }
+    
+    .role-content {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      
+      span {
+        font-weight: 600;
+        color: #3f51b5;
+      }
+    }
+  }
+
+  .role-stats {
+    font-size: 0.8rem;
+    padding: 0.2rem 0.4rem;
+  }
+}
+
+.employee-info {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: rgba(25, 118, 210, 0.08);
+  }
+
+  .profile-picture {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    margin-right: 8px;
+    object-fit: cover;
+  }
+
+  .employee-name {
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &.clickable {
+      color: #1976d2;
+      position: relative;
+
+      &:after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        width: 0;
+        height: 1px;
+        background-color: #1976d2;
+        transition: width 0.2s;
+      }
+
+      &:hover:after {
+        width: 100%;
+      }
+    }
+  }
+}
+
+/* Modal styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  /* Semi-transparent background */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  /* Ensure it appears above other elements */
+  backdrop-filter: blur(3px); // Add blur effect to background
+}
+
+.modal {
+  background-color: #fff;
+  border-radius: 10px;
+  width: 450px;
+  max-width: 90%;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  z-index: 1001;
+  overflow: hidden; // To ensure rounded corners for the header
+  animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-header {
+  background-color: #1976d2; // MUI primary color
+  color: white;
+  font-size: 1.3rem;
+  font-weight: 500;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.modal-body {
+  padding: 1.5rem;
+
+  p {
+    margin-bottom: 1rem;
+    color: #555;
+  }
+
+  strong {
+    color: #333;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 1.2rem;
+    font-size: 0.95rem;
+    color: #555;
+  }
+
+  .modal-input,
+  .modal-textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    color: #333;
+    transition: border-color 0.2s;
+    margin-top: 0.3rem;
+    box-sizing: border-box;
+
+    &:focus {
+      border-color: #1976d2;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+    }
+  }
+
+  .modal-textarea {
+    min-height: 100px;
+    resize: vertical;
+  }
+
+  select.modal-input {
+    appearance: none;
+    background-image: url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%23333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 0.75rem;
+    padding-right: 2rem;
+  }
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  background-color: #f7f7f7;
+  border-top: 1px solid #e0e0e0;
+}
+
+.cancel-button,
+.save-button {
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.cancel-button {
+  background-color: transparent;
+  border: 1px solid #e0e0e0;
+  color: #666;
+
+  &:hover {
+    background-color: #f0f0f0;
+    color: #333;
+  }
+}
+
+.save-button {
+  background-color: #1976d2;
+  border: none;
+  color: white;
+
+  &:hover {
+    background-color: #1565c0;
+  }
+}
+
+// Update the remove button style
+.remove-button {
+  background-color: transparent;
+  border: 1px solid #f44336;
+  color: #f44336;
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+
+  &:hover {
+    background-color: #f44336;
+    color: white;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+// Group the buttons by function
+.button-group {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.below-min-hours {
+    color: red;
+    font-weight: bold;
+}
+
+
+.unavailability {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+  margin-bottom: 2px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+// Remove default border between stacked header cells
+thead tr th,
+thead tr th {
+  border-bottom: none;
+  position: sticky;
+}
+
+// Add border to the top cell of each column (no radius)
+thead tr:first-child th {
+  border: 1px solid #000;
+  border-bottom: none;
+  background: #fff;
+  font-weight: bold;
+}
+
+// Add border to the middle cell (no radius)
+thead tr:nth-child(2) th,
+thead tr:nth-child(3) th,
+thead tr:nth-child(4) th {
+  border-left: 1px solid #000;
+  border-right: 1px solid #000;
+  border-bottom: none;
+  border-top: none;
+  background: #fff;
+}
+
+// Ensure weather row has proper background
+thead tr:nth-child(5) th {
+  background-color: #fff !important;
+  border-left: 1px solid #000;
+  border-right: 1px solid #000;
+  border-bottom: none;
+  border-top: none;
+}
+
+// Add border to the bottom cell of each column (no radius)
+thead tr:last-child th {
+  border: 1px solid #000;
+  border-top: none;
+  background: #fff;
+}
+
+// Remove double borders between columns
+thead tr th + th {
+  border-left: none;
+}
+
+.input-row {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+  
+  .half-width {
+    flex: 1;
+    margin-bottom: 0;
+  }
+}
+
+.modal-section {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #eee;
+}
+
+// Add hover styles for navbar buttons
+.MuiButton-outlined {
+  transition: all 0.2s ease-in-out !important;
+  border-width: 1px !important;
+  
+  &:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+  }
+  
+  &.MuiButton-outlinedInherit:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+  }
+  
+  &.MuiButton-outlinedError:hover {
+    background-color: rgba(244, 67, 54, 0.08) !important;
+  }
+  
+  &.MuiButton-outlinedSuccess:hover {
+    background-color: rgba(76, 175, 80, 0.08) !important;
+  }
+}
+
+// Add styles for unavailability popover
+.unavailability-popover {
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+  }
+}
+
+// Style for approval buttons in the unavailability popover
+.unavailability-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  
+  .approve-button,
+  .reject-button {
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .approve-button {
+    background-color: #4caf50;
+    color: white;
+    border: none;
+    
+    &:hover {
+      background-color: #43a047;
+      transform: translateY(-1px);
+    }
+    
+    &:active {
+      transform: translateY(0);
+    }
+  }
+  
+  .reject-button {
+    background-color: transparent;
+    border: 1px solid #f44336;
+    color: #f44336;
+    
+    &:hover {
+      background-color: #f44336;
+      color: white;
+      transform: translateY(-1px);
+    }
+    
+    &:active {
+      transform: translateY(0);
+    }
+  }
+}
+
+// Improve readability for contained buttons (Publish and Erase)
+.MuiButton-containedSuccess,
+.MuiButton-containedError {
+  font-weight: 600 !important;
+  letter-spacing: 0.3px !important;
+  text-transform: none !important;
+  padding: 6px 16px !important;
+  
+  .MuiSvgIcon-root {
+    font-size: 20px !important;
+  }
+}
+
+.MuiButton-containedSuccess {
+  background-color: #2e7d32 !important; // Darker green
+  
+  &:hover {
+    background-color: #1b5e20 !important; // Even darker on hover
+  }
+}
+
+.MuiButton-containedError {
+  background-color: #d32f2f !important; // Darker red
+  
+  &:hover {
+    background-color: #b71c1c !important; // Even darker on hover
+  }
+}
+
+.role-stats {
+  font-size: 0.8rem;
+  color: #666;
+  margin-left: 1rem;
+  display: inline-block;
+  background-color: rgba(255, 255, 255, 0.7);
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+}
+
+// Improve employee name container
+tbody tr td:first-child {
+  padding: 0.3rem 0.5rem; // Less padding
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 150px; // Fixed width
+}
+
+// Add a visual cue for shift cells with content
+tbody tr td:not(:first-child):hover .shift-container {
+  background-color: rgba(0, 0, 0, 0.01);
+  border-radius: 2px;
+}
+
+// Add a subtle indication for cells with many shifts
+.more-shifts-indicator {
+  border-style: dashed !important;
+  border-width: 1px !important;
+  margin-top: 1px !important;
+  
+  &:hover {
+    background-color: #e8e8e8 !important;
+  }
+}
+
+// Add styles for the weekly hours column
+.total-weekly-hours-cell {
+  background-color: #f8f9fa;
+  border-left: 2px solid #e0e0e0 !important;
+  width: 180px !important; // Make this column wider
+  padding: 8px !important;
+  vertical-align: middle !important;
+  
+  .MuiLinearProgress-root {
+    background-color: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+    height: 8px;
+    
+    .MuiLinearProgress-bar {
+      border-radius: 4px;
+    }
+  }
+}
+
+// Add hover effect to table rows
+tbody tr:not(.role-row):hover {
+  background-color: rgba(0, 0, 0, 0.02) !important;
+  transition: background-color 0.2s ease;
+  
+  td {
+    background-color: rgba(0, 0, 0, 0.02) !important;
+  }
+  
+  .total-weekly-hours-cell {
+    background-color: rgba(0, 0, 0, 0.04) !important;
+  }
+}
+
+// Make the table header for the weekly hours column distinct
+thead th:last-child {
+  background-color: #f8f9fa !important;
+  border-left: 2px solid #e0e0e0 !important;
+  font-weight: 600;
+  color: #333;
+}
+
+// Style the progress indicators for hours
+.MuiLinearProgress-colorSuccess .MuiLinearProgress-bar {
+  background-color: #4caf50;
+}
+
+.MuiLinearProgress-colorWarning .MuiLinearProgress-bar {
+  background-color: #ff9800;
+}
+
+.MuiLinearProgress-colorError .MuiLinearProgress-bar {
+  background-color: #f44336;
+}
+
+// Styles for the Sales Forecast Panel
+.MuiPaper-root.forecast-panel {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  margin-bottom: 16px;
+  
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #e0e0e0;
+    
+    .title {
+      display: flex;
+      align-items: center;
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #333;
+      
+      svg {
+        margin-right: 8px;
+        color: #1976d2;
+      }
+    }
+  }
+  
+  .panel-content {
+    padding: 16px;
+    
+    .MuiLinearProgress-root {
+      height: 8px;
+      border-radius: 4px;
+      background-color: rgba(0, 0, 0, 0.05);
+      
+      .MuiLinearProgress-bar {
+        border-radius: 4px;
+      }
+    }
+  }
+  
+  .summary-card {
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    padding: 16px;
+    margin-bottom: 16px;
+    
+    .card-header {
+      font-size: 1rem;
+      font-weight: 500;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      
+      svg {
+        margin-right: 8px;
+        color: #1976d2;
+      }
+    }
+    
+    .value {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-top: 8px;
+      
+      &.success {
+        color: #4caf50;
+      }
+      
+      &.error {
+        color: #f44336;
+      }
+      
+      &.primary {
+        color: #1976d2;
+      }
+    }
+    
+    .subvalue {
+      font-size: 0.85rem;
+      color: #666;
+      margin-top: 4px;
+    }
+  }
+}
+
+// Enhance the recharts components
+.recharts-responsive-container {
+  margin: 0 auto;
+  overflow: visible !important;
+  
+  .recharts-surface {
+    overflow: visible;
+  }
+  
+  .recharts-cartesian-grid-horizontal line,
+  .recharts-cartesian-grid-vertical line {
+    stroke: #e0e0e0;
+    stroke-opacity: 0.5;
+  }
+  
+  .recharts-cartesian-axis-line {
+    stroke: #bdbdbd;
+  }
+  
+  .recharts-cartesian-axis-tick-value {
+    font-size: 0.75rem;
+    fill: #666;
+  }
+  
+  .recharts-legend-item-text {
+    font-size: 0.85rem;
+    color: #555;
+  }
+  
+  .recharts-tooltip-wrapper {
+    .recharts-default-tooltip {
+      background-color: rgba(255, 255, 255, 0.95) !important;
+      border: none !important;
+      border-radius: 6px !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+      padding: 10px 14px !important;
+      
+      .recharts-tooltip-label {
+        font-weight: 600 !important;
+        color: #333 !important;
+        margin-bottom: 6px !important;
+      }
+      
+      .recharts-tooltip-item {
+        font-size: 0.85rem !important;
+        padding: 3px 0 !important;
+      }
+      
+      .recharts-tooltip-item-name {
+        font-weight: 500 !important;
+      }
+      
+      .recharts-tooltip-item-separator {
+        margin: 0 6px !important;
+      }
+    }
+  }
+}
+
+// Styles for the Staff Distribution Chart
+.recharts-wrapper {
+  cursor: pointer;
+}
+
+thead tr:nth-child(1) th {
+  padding: 0 !important; // Remove padding for chart cells
+  background-color: white;
+  border: 1px solid #e0e0e0;
+  height: 70px;
+  overflow: hidden;
+  
+  &:first-child {
+    padding: 0.5rem !important;
+  }
+}
+
+// Add specific styles for the recharts tooltip in the distribution chart
+.recharts-default-tooltip {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border: none !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
+  padding: 5px 8px !important;
+  font-size: 12px !important;
+}
+
+// Make sure chart tooltips appear above other elements
+.recharts-tooltip-wrapper {
+  z-index: 999999 !important;
+  pointer-events: none;
+  position: absolute !important;
+  overflow: visible !important;
+}
+
+// Make active dots more prominent
+.recharts-active-dot {
+  z-index: 9000;
+}
+
+// Ensure line chart elements are clear
+.recharts-line {
+  z-index: 10;
+  
+  path {
+    stroke-width: 2px;
+  }
+}

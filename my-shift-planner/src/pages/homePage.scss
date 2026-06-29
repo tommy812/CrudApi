@@ -1,0 +1,81 @@
+.home-page {
+  .stat-card {
+    height: 100%;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    
+    &:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+    
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 100px;
+      height: 100px;
+      background: linear-gradient(225deg, rgba(0, 0, 0, 0.05) 0%, transparent 50%);
+      border-radius: 0 0 0 100%;
+      pointer-events: none;
+    }
+  }
+  
+  .MuiAvatar-root {
+    transition: transform 0.3s ease;
+  }
+  
+  .stat-card:hover .MuiAvatar-root {
+    transform: scale(1.1);
+  }
+  
+  .MuiPaper-root {
+    transition: all 0.3s ease;
+    
+    &:hover {
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+  }
+  
+  .MuiListItem-root {
+    transition: background-color 0.2s ease;
+  }
+  
+  .MuiIconButton-root {
+    transition: transform 0.2s ease;
+    
+    &:hover {
+      transform: scale(1.1);
+    }
+  }
+  
+  .MuiLinearProgress-root {
+    overflow: hidden;
+    height: 6px;
+  }
+  
+  .primary-color {
+    color: #1976d2;
+  }
+  
+  .warning-color {
+    color: #ed6c02;
+  }
+  
+  .success-color {
+    color: #2e7d32;
+  }
+  
+  .info-color {
+    color: #0288d1;
+  }
+  
+  // Responsive adjustments
+  @media (max-width: 960px) {
+    .stat-card {
+      margin-bottom: 16px;
+    }
+  }
+} 
