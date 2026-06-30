@@ -1,35 +1,38 @@
-// models/Shift.js
 const mongoose = require('mongoose');
 
 const shiftSchema = new mongoose.Schema(
     {
         employee: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'Employee',
+            ref: 'User',
             required: [true, 'Employee reference is required'],
+        },
+        restaurant: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Restaurant',
+            required: [true, 'Restaurant reference is required'],
+        },
+        jobRole: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Role',
+            default: null,
         },
         shiftDate: {
             type: Date,
             required: [true, 'Shift date is required'],
         },
         startTime: {
-            type: String, // Alternatively, use Date type for specific datetime
+            type: String,
             required: [true, 'Start time is required'],
             match: [/^\d{2}:\d{2}$/, 'Start time must be in HH:MM format'],
         },
         endTime: {
-            type: String, // Alternatively, use Date type
+            type: String,
             required: [true, 'End time is required'],
             match: [/^\d{2}:\d{2}$/, 'End time must be in HH:MM format'],
-            validate: {
-                validator: function (value) {
-                    return value > this.startTime;
-                },
-                message: 'End time must be after start time',
-            },
         },
         breakDuration: {
-            type: Number, // Duration in minutes
+            type: Number,
             default: 30,
             min: [0, 'Break duration cannot be negative'],
         },
@@ -38,16 +41,17 @@ const shiftSchema = new mongoose.Schema(
             trim: true,
             default: '',
         },
+        status: {
+            type: String,
+            enum: ['draft', 'published'],
+            default: 'draft',
+        },
     },
-    {
-        timestamps: true,
-    }
+    { timestamps: true }
 );
 
-// Index for efficient querying by shiftDate
-shiftSchema.index({ shiftDate: 1 });
+shiftSchema.index({ shiftDate: 1, restaurant: 1 });
+shiftSchema.index({ employee: 1, shiftDate: 1 });
 
-const Shift = mongoose.model("Shift",shiftSchema);
-
+const Shift = mongoose.model('Shift', shiftSchema);
 module.exports = Shift;
-

@@ -1,0 +1,14 @@
+# Environment variables
+server/.env
+my-shift-planner/.env
+.env
+
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Build output
+my-shift-planner/dist/
+
+# OS
+.DS_Store

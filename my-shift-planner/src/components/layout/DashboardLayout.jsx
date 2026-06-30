@@ -23,6 +23,7 @@ import {
   MenuItem,
   Switch,
   FormControlLabel,
+  Tooltip,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -40,12 +41,23 @@ import {
   FilterList as FilterIcon,
   BarChart as ChartIcon,
   EventBusy as EventBusyIcon,
+  AutoAwesome as AiIcon,
+  Fullscreen as FullscreenIcon,
+  FullscreenExit as FullscreenExitIcon,
+  BeachAccess as HolidayIcon,
+  SwapHoriz as SwapIcon,
+  Logout as LogoutIcon,
+  Store as StoreIcon,
+  TrendingUp as ForecastTopIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useRestaurantContext } from '../../context/RestaurantContext';
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { startOfWeek, format, addWeeks, subWeeks } from 'date-fns';
-import { mockRoles } from "../../mockData/mockData";
+import { useQuery } from "@tanstack/react-query";
+import api from "../../services/api";
 
 const drawerWidth = 240;
 
@@ -105,12 +117,22 @@ const StyledDatePicker = styled(DatePicker)(({ theme }) => ({
   fontSize: '0.875rem',
 }));
 
-const menuItems = [
+const baseMenuItems = [
   { text: 'Home', icon: <HomeIcon />, path: '/' },
   { text: 'Rota Planner', icon: <CalendarIcon />, path: '/rotaPlanner' },
   { text: 'Employees', icon: <PeopleIcon />, path: '/employees' },
   { text: 'Unavailability', icon: <EventBusyIcon />, path: '/unavailability' },
+  { text: 'Holidays', icon: <HolidayIcon />, path: '/holidays' },
+  { text: 'Shift Swaps', icon: <SwapIcon />, path: '/shift-swaps' },
+];
+
+const managerItems = [
+  { text: 'Forecast', icon: <ForecastTopIcon />, path: '/forecast' },
   { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
+];
+
+const superAdminItems = [
+  { text: 'Restaurants', icon: <StoreIcon />, path: '/restaurants' },
 ];
 
 // Create custom events
@@ -121,6 +143,8 @@ const SEARCH_EVENT = 'rota-search';
 const FILTER_ROLE_EVENT = 'rota-filter-role';
 const FILTER_UNAVAILABILITY_EVENT = 'rota-filter-unavailability';
 const TOGGLE_FORECAST_EVENT = 'rota-toggle-forecast';
+const AI_SUGGEST_EVENT = 'rota-ai-suggest';
+const TOGGLE_FULLSCREEN_EVENT = 'rota-toggle-fullscreen';
 
 // Custom context for sharing state
 export const RotaPlannerContext = React.createContext({
@@ -131,12 +155,26 @@ export const RotaPlannerContext = React.createContext({
   hideUnavailability: false,
   roles: [],
   showForecast: true,
+  isFullscreen: false,
 });
 
 const DashboardLayout = ({ children }) => {
   const [open, setOpen] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
+  const { logout, isSuperAdmin, canManage } = useAuth();
+  const { restaurants, activeRestaurant, setActiveRestaurantId } = useRestaurantContext();
+
+  const menuItems = [
+    ...baseMenuItems,
+    ...(canManage ? managerItems : []),
+    ...(isSuperAdmin ? superAdminItems : []),
+  ];
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
   
   // State for rota planner functionalities
   const [currentWeekStart, setCurrentWeekStart] = useState(() => 
@@ -149,11 +187,10 @@ const DashboardLayout = ({ children }) => {
   const [hideUnavailability, setHideUnavailability] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showForecast, setShowForecast] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Use the mockRoles directly from the imported file
-  const [roles, setRoles] = useState(mockRoles);
-  
-  // No need for the useEffect to set roles, as we're using mockRoles directly
+  const { data: rawRoles = [] } = useQuery({ queryKey: ['roles'], queryFn: () => api.get('/roles').then(r => r.data) });
+  const roles = rawRoles.map(r => ({ id: r._id, name: r.name, color: r.color }));
 
   const isRotaPlanner = location.pathname === '/rotaPlanner';
 
@@ -198,6 +235,10 @@ const DashboardLayout = ({ children }) => {
     document.dispatchEvent(new CustomEvent(PUBLISH_EVENT));
   };
 
+  const handleAiSuggest = () => {
+    document.dispatchEvent(new CustomEvent(AI_SUGGEST_EVENT));
+  };
+
   const handleSearch = (e) => {
     setSearchTerm(e.target.value);
     document.dispatchEvent(new CustomEvent(SEARCH_EVENT, { detail: e.target.value }));
@@ -222,6 +263,13 @@ const DashboardLayout = ({ children }) => {
     document.dispatchEvent(new CustomEvent(TOGGLE_FORECAST_EVENT, { detail: !showForecast }));
   };
 
+  const toggleFullscreen = () => {
+    const next = !isFullscreen;
+    setIsFullscreen(next);
+    if (next) setOpen(false);
+    document.dispatchEvent(new CustomEvent(TOGGLE_FULLSCREEN_EVENT, { detail: next }));
+  };
+
   // Context value includes only the state, not the handlers
   const contextValue = {
     currentWeekStart,
@@ -231,6 +279,7 @@ const DashboardLayout = ({ children }) => {
     hideUnavailability,
     roles,
     showForecast,
+    isFullscreen,
   };
 
   return (
@@ -251,6 +300,26 @@ const DashboardLayout = ({ children }) => {
               <Typography variant="h6" noWrap component="div">
                 Shift Planner
               </Typography>
+              {restaurants.length > 0 && (
+                <FormControl size="small" sx={{ ml: 2, minWidth: 160 }}>
+                  <Select
+                    value={activeRestaurant?._id || ''}
+                    onChange={e => setActiveRestaurantId(e.target.value)}
+                    displayEmpty
+                    sx={{
+                      color: 'inherit',
+                      '.MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.4)' },
+                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.7)' },
+                      '.MuiSvgIcon-root': { color: 'inherit' },
+                      fontSize: '0.875rem',
+                    }}
+                  >
+                    {restaurants.map(r => (
+                      <MenuItem key={r._id} value={r._id}>{r.name}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              )}
             </Box>
             
             {isRotaPlanner && (
@@ -280,9 +349,14 @@ const DashboardLayout = ({ children }) => {
                 
                 <StyledDatePicker
                   selected={selectedWeekStart}
-                  onChange={date => date && setSelectedWeekStart(startOfWeek(date, { weekStartsOn: 1 }))}
+                  onChange={date => {
+                    if (!date) return;
+                    const monday = startOfWeek(date, { weekStartsOn: 1 });
+                    setSelectedWeekStart(monday);
+                    setCurrentWeekStart(monday);
+                  }}
                   dateFormat="dd/MM/yyyy"
-                  placeholderText="Select week"
+                  placeholderText="Jump to week"
                   showWeekNumbers
                   calendarStartDay={1}
                 />
@@ -323,7 +397,21 @@ const DashboardLayout = ({ children }) => {
                 >
                   Erase Shifts
                 </Button>
-                <Button 
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  startIcon={<AiIcon />}
+                  onClick={handleAiSuggest}
+                  size="small"
+                  sx={{
+                    fontWeight: 500,
+                    boxShadow: 2,
+                    '&:hover': { boxShadow: 4, transform: 'translateY(-2px)' }
+                  }}
+                >
+                  AI Suggest
+                </Button>
+                <Button
                   variant="contained"
                   color="success"
                   startIcon={<PublishIcon />}
@@ -350,9 +438,9 @@ const DashboardLayout = ({ children }) => {
                 >
                   <FilterIcon />
                 </IconButton>
-                <IconButton 
-                  color="inherit" 
-                  onClick={toggleForecast} 
+                <IconButton
+                  color="inherit"
+                  onClick={toggleForecast}
                   size="small"
                   title="Toggle sales forecast"
                   sx={{
@@ -361,8 +449,24 @@ const DashboardLayout = ({ children }) => {
                 >
                   <ChartIcon />
                 </IconButton>
+                <IconButton
+                  color="inherit"
+                  onClick={toggleFullscreen}
+                  size="small"
+                  title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen rota'}
+                  sx={{
+                    backgroundColor: isFullscreen ? 'rgba(255, 255, 255, 0.2)' : 'transparent',
+                  }}
+                >
+                  {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+                </IconButton>
               </Stack>
             )}
+            <Tooltip title="Logout">
+              <IconButton color="inherit" onClick={handleLogout} size="small" sx={{ ml: 'auto' }}>
+                <LogoutIcon />
+              </IconButton>
+            </Tooltip>
           </Toolbar>
           
           {/* Search and Filter Toolbar - only shows when filters are toggled on */}

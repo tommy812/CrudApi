@@ -56,27 +56,27 @@ table {
 
   thead {
     position: sticky;
-    top: 0; // Entire thead sticks at the top
+    top: 0;
     z-index: 10;
-    background-color: #f5f5f5; // Light gray background for header
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); // Add subtle shadow for separation
+    background-color: #f5f5f5;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 
     tr {
       th {
         padding: 0.75rem 0.5rem;
-        border: 1px solid #e0e0e0; // Lighter borders
+        border: 1px solid #e0e0e0;
         text-align: center;
-        font-weight: 500; // Not too bold
+        font-weight: 500;
         font-size: 0.9rem;
-        width: 100px; /* Fixed width for all columns */
-        color: #424242; // Darker gray for better readability
-        background-color: #f5f5f5; // Ensure background is applied to each cell
-        
+        width: 100px;
+        color: #424242;
+        background-color: #f5f5f5;
+
         &:first-child {
           position: sticky;
           left: 0;
-          z-index: 11; // Higher than regular header for overlap
-          border-right: 2px solid #e0e0e0; // More visible separator
+          z-index: 11;
+          border-right: 2px solid #e0e0e0;
         }
       }
     }
@@ -86,31 +86,31 @@ table {
     position: relative;
     z-index: 1;
     tr {
-      height: 85px; // Increased height for all rows to fit notes
-      max-height: none; // Remove max height constraint
-      
+      height: 85px;
+      max-height: none;
+
       &:nth-child(even) {
-        background-color: #fafafa; // Very light gray for even rows
+        background-color: #fafafa;
       }
 
       td {
         padding: 0.5rem;
-        border: 1px solid #e0e0e0; // Lighter borders
+        border: 1px solid #e0e0e0;
         text-align: center;
         vertical-align: top;
         width: 100px;
-        height: 85px; // Match row height
-        max-height: none; // Remove max height constraint
-        overflow: visible; // Allow content to be visible
-        white-space: normal; // Allow text wrapping
+        height: 85px;
+        max-height: none;
+        overflow: visible;
+        white-space: normal;
         text-overflow: clip;
-        
+
         &:first-child {
           position: sticky;
           left: 0;
-          z-index: 7; // Lower than role row but higher than regular cells
-          background-color: inherit; // Inherit from row to maintain striping
-          border-right: 2px solid #e0e0e0; // More visible separator
+          z-index: 7;
+          background-color: inherit;
+          border-right: 2px solid #e0e0e0;
         }
       }
 
@@ -348,7 +348,7 @@ table {
 }
 
 .modal {
-  background-color: #fff;
+  background-color: var(--mui-palette-background-paper, #fff);
   border-radius: 10px;
   width: 450px;
   max-width: 90%;
@@ -554,7 +554,7 @@ thead tr:nth-child(4) th {
 
 // Ensure weather row has proper background
 thead tr:nth-child(5) th {
-  background-color: #fff !important;
+  background-color: var(--mui-palette-background-paper, #fff) !important;
   border-left: 1px solid #000;
   border-right: 1px solid #000;
   border-bottom: none;
@@ -836,7 +836,7 @@ thead th:last-child {
   }
   
   .summary-card {
-    background-color: #fff;
+    background-color: var(--mui-palette-background-paper, #fff);
     border-radius: 8px;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     padding: 16px;
@@ -947,7 +947,7 @@ thead th:last-child {
 
 thead tr:nth-child(1) th {
   padding: 0 !important; // Remove padding for chart cells
-  background-color: white;
+  background-color: var(--mui-palette-background-paper, #fff);
   border: 1px solid #e0e0e0;
   height: 70px;
   overflow: hidden;
@@ -983,8 +983,55 @@ thead tr:nth-child(1) th {
 // Ensure line chart elements are clear
 .recharts-line {
   z-index: 10;
-  
+
   path {
     stroke-width: 2px;
+  }
+}
+
+// Dark mode overrides — body.dark-mode class is set by ThemeContext
+body.dark-mode {
+  .shift-planner-table {
+    thead tr th {
+      background-color: #1e1e1e;
+      color: #e0e0e0;
+      border-color: #333;
+    }
+
+    tbody tr {
+      &:nth-child(even) {
+        background-color: #252525;
+      }
+
+      td {
+        border-color: #333;
+        color: #e0e0e0;
+
+        &:first-child {
+          background-color: inherit;
+        }
+      }
+    }
+
+    // nth-child thead rows (weather, chart rows)
+    thead tr:nth-child(5) th,
+    thead tr:nth-child(1) th {
+      background-color: #1e1e1e !important;
+      border-color: #333 !important;
+    }
+  }
+
+  .modal {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+  }
+
+  .summary-card {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+  }
+
+  .rota-fullscreen {
+    background: #121212;
   }
 }

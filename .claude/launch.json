@@ -1,0 +1,21 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Frontend (Vite)",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "my-shift-planner",
+      "port": 5173,
+      "autoPort": false
+    },
+    {
+      "name": "Backend (Express + MongoDB)",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "server",
+      "port": 3001,
+      "autoPort": false
+    }
+  ]
+}

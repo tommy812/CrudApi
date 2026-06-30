@@ -38,7 +38,9 @@ import {
   AttachMoney as MoneyIcon
 } from '@mui/icons-material';
 import { Link, useNavigate } from 'react-router-dom';
-import { mockEmployees, mockRoles } from '../mockData/mockData';
+import { useEmployees } from '../hooks/useEmployees';
+import { useQuery } from '@tanstack/react-query';
+import api from '../services/api';
 import { Employee, Role } from '../types/types';
 import './employeesPage.scss';
 import PayrollReport from '../components/payroll/PayrollReport';
@@ -51,9 +53,20 @@ const EmployeesPage: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [payrollDialogOpen, setPayrollDialogOpen] = useState<boolean>(false);
 
-  // Employee data source
-  const employees = mockEmployees;
-  const roles = mockRoles;
+  const { data: rawEmployees = [], isLoading: empLoading } = useEmployees();
+  const { data: rawRoles = [] } = useQuery({ queryKey: ['roles'], queryFn: () => api.get('/roles').then(r => r.data) });
+
+  // Normalise API shape to what the rest of this page expects
+  const employees = rawEmployees.map((e: any) => ({
+      id: e._id,
+      name: [e.firstName, e.middleName, e.lastName].filter(Boolean).join(' '),
+      roles: e.jobRoles?.map((r: any) => r._id) ?? [],
+      payrate: e.payrate,
+      minHours: e.minHoursPerWeek,
+      profilePicture: e.profilePicture || '',
+      status: e.status,
+  }));
+  const roles = rawRoles.map((r: any) => ({ id: r._id, name: r.name, color: r.color }));
 
   // Handle search input change
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -110,9 +123,9 @@ const EmployeesPage: React.FC = () => {
   };
 
   // Render role chips
-  const renderRoleChips = (roleIds: number[]) => {
+  const renderRoleChips = (roleIds: (string | number)[]) => {
     return roleIds.map(roleId => {
-      const role = roles.find(r => r.id === roleId);
+      const role = roles.find((r: any) => String(r.id) === String(roleId));
       return (
         <Chip 
           key={roleId}

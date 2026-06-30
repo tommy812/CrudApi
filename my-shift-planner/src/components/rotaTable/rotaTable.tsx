@@ -9,6 +9,7 @@ import StaffDistributionChart from "./StaffDistributionChart"; // <-- Add this i
 import { Typography, Box, Chip, LinearProgress, Tooltip, Stack } from "@mui/material";
 import { FilterList as FilterIcon, AccessTime as TimeIcon, Warning as WarningIcon, CheckCircle as CheckIcon, Info as InfoIcon } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
+import { useRestaurantContext } from "../../context/RestaurantContext";
 
 // Search and filter events from DashboardLayout
 const SEARCH_EVENT = 'rota-search';
@@ -70,6 +71,7 @@ const ShiftPlannerTable: React.FC<ShiftPlannerTableProps> = ({
     roles = [],
 }) => {
     const navigate = useNavigate();
+    const { activeRestaurant } = useRestaurantContext();
     const [collapsedRoles, setCollapsedRoles] = useState<number[]>([]);
     const [isModalOpen, setIsModalOpen] = useState<any>(null);
     const [modalData, setModalData] = useState<Shift | null>(null);
@@ -126,24 +128,24 @@ const ShiftPlannerTable: React.FC<ShiftPlannerTableProps> = ({
             emp.name.toLowerCase().includes(searchTerm.toLowerCase())
         );
 
-        const acc: Record<number, Employee[]> = {};
-        
+        const acc: Record<string, Employee[]> = {};
+
         // Initialize the groups for all valid roles
         roles.forEach(role => {
-            acc[role.id] = [];
+            acc[String(role.id)] = [];
         });
-        
+
         filteredEmployees.forEach(emp => {
             // If a role filter is applied, only include employees with that role
             if (roleFilter !== 'all' && !emp.roles.some(r => r.toString() === roleFilter)) {
                 return;
             }
-            
+
             // Add employee to each of their role groups
             emp.roles.forEach(roleId => {
                 // Make sure the role exists in our roles array
-                if (roles.some(r => r.id === roleId)) {
-                    acc[roleId].push(emp);
+                if (roles.some(r => String(r.id) === String(roleId))) {
+                    acc[String(roleId)].push(emp);
                 }
             });
         });
@@ -498,7 +500,7 @@ const ShiftPlannerTable: React.FC<ShiftPlannerTableProps> = ({
                         display: 'flex', 
                         alignItems: 'center', 
                         p: 1, 
-                        bgcolor: '#f5f5f5',
+                        bgcolor: 'action.hover',
                         borderRadius: '4px',
                         mb: 1
                     }}
@@ -617,7 +619,11 @@ const ShiftPlannerTable: React.FC<ShiftPlannerTableProps> = ({
                             <th>Weather</th>
                             {daysArray.map((date, index) => (
                                 <th key={index}>
-                                    <WeatherCell date={date} />
+                                    <WeatherCell
+                                        date={date}
+                                        latitude={activeRestaurant?.latitude}
+                                        longitude={activeRestaurant?.longitude}
+                                    />
                                 </th>
                             ))}
                             <th />
@@ -666,8 +672,8 @@ const ShiftPlannerTable: React.FC<ShiftPlannerTableProps> = ({
                             
                             return (
                                 <React.Fragment key={role.id}>
-                                    <tr className="role-row" onClick={() => handleRoleToggle(role.id)}>
-                                        <td colSpan={days + 2} className={`role-header ${collapsedRoles.includes(role.id) ? 'collapsed' : ''}`}>
+                                    <tr className="role-row" onClick={() => handleRoleToggle(role.id as number)}>
+                                        <td colSpan={days + 2} className={`role-header ${(collapsedRoles as (string|number)[]).includes(role.id) ? 'collapsed' : ''}`}>
                                             <div className="role-content">
                                                 <span>{role.name}</span>
                                                 <div className="role-stats">
@@ -676,7 +682,7 @@ const ShiftPlannerTable: React.FC<ShiftPlannerTableProps> = ({
                                             </div>
                                         </td>
                                     </tr>
-                                    {!collapsedRoles.includes(role.id) && primaryRoleEmployees.map((emp) => {
+                                    {!(collapsedRoles as (string|number)[]).includes(role.id) && primaryRoleEmployees.map((emp) => {
                                         const totalWeeklyHours = currentWeekShifts
                                             .filter((shift) => shift.employeeId === emp.id)
                                             .reduce((total, shift) => {

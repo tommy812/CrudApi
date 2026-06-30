@@ -116,8 +116,9 @@ const StaffCostAnalysis: React.FC<StaffCostAnalysisProps> = ({
         display: 'flex', 
         justifyContent: 'space-between',
         alignItems: 'center',
-        bgcolor: '#f8f9fa',
-        borderBottom: expanded ? '1px solid #e0e0e0' : 'none'
+        bgcolor: 'background.paper',
+        borderBottom: expanded ? '1px solid' : 'none',
+        borderColor: 'divider'
       }}>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           <Typography variant="subtitle1" fontWeight="medium">

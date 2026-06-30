@@ -36,6 +36,8 @@ import {
 } from '@mui/icons-material';
 import { format, addDays, startOfWeek } from 'date-fns';
 import StaffCostAnalysis from './StaffCostAnalysis';
+import { useForecast } from '../../hooks/useForecast';
+import { useRestaurantContext } from '../../context/RestaurantContext';
 
 // Mock data for sales forecasts
 // In a real application, this would come from your database
@@ -138,7 +140,20 @@ const SalesForecastPanel: React.FC<SalesForecastPanelProps> = ({
   const [tabValue, setTabValue] = useState(0);
   
   const weekStartDate = startOfWeek(startDate, { weekStartsOn: 1 });
-  const baseForecast = generateMockSalesForecast(weekStartDate);
+  const { activeRestaurant } = useRestaurantContext();
+  const { data: savedForecast } = useForecast(activeRestaurant?._id, format(weekStartDate, 'yyyy-MM-dd'));
+
+  // If the manager has saved a forecast for this week, use those numbers
+  // deterministically. Otherwise fall back to the mock baseline.
+  const hasSaved = !!savedForecast?.days?.some(d => d.salesForecast > 0);
+  const baseForecast = generateMockSalesForecast(weekStartDate).map(day => {
+    const dateStr = format(day.fullDate, 'yyyy-MM-dd');
+    const saved = savedForecast?.days?.find(d => d.date === dateStr);
+    if (hasSaved) {
+      return { ...day, expectedSales: saved?.salesForecast ?? 0, laborBudget: Math.round((saved?.salesForecast ?? 0) * 0.16) };
+    }
+    return day;
+  });
   const forecastWithLabor = calculateLaborCost(baseForecast, shifts, employees);
   
   // Calculate weekly totals
@@ -193,7 +208,7 @@ const SalesForecastPanel: React.FC<SalesForecastPanelProps> = ({
         display: 'flex', 
         justifyContent: 'space-between',
         alignItems: 'center',
-        bgcolor: '#f8f9fa',
+        bgcolor: 'background.paper',
       }}
       className="panel-header"
       >

@@ -52,8 +52,9 @@ import {
   RadioButtonUnchecked as RadioButtonUncheckedIcon
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import { mockEmployees, mockUnavailability, mockRoles } from '../mockData/mockData';
-import { Employee, Role, Unavailability } from '../types/types';
+import { Unavailability } from '../types/types';
+import { useUnavailabilities, useApproveUnavailability } from '../hooks/useUnavailability';
+import { useEmployees } from '../hooks/useEmployees';
 import { format } from 'date-fns';
 import './unavailabilityPage.scss';
 
@@ -94,9 +95,30 @@ const UnavailabilityPage: React.FC = () => {
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [showColorLegend, setShowColorLegend] = useState(false);
 
-  // Load data
-  const unavailabilityRequests = mockUnavailability;
-  const employees = mockEmployees;
+  const approveMutation = useApproveUnavailability();
+  const { data: rawUnavailability = [] } = useUnavailabilities();
+  const { data: rawEmployees = [] } = useEmployees();
+
+  // Normalise API shapes
+  const unavailabilityRequests: Unavailability[] = rawUnavailability.map((u: any) => ({
+    _id: u._id,
+    employeeId: u.employee?._id ?? '',
+    reason: u.reason ?? '',
+    status: u.status,
+    requestedOn: u.requestedOn?.slice(0, 10) ?? '',
+    approvedOn: u.approvedOn?.slice(0, 10),
+    approvedBy: u.approvedBy?._id,
+    type: u.type,
+    unavailableDays: u.unavailableDays,
+    date: u.date?.slice(0, 10),
+    dateRange: u.dateRange ? { from: u.dateRange.from?.slice(0,10), to: u.dateRange.to?.slice(0,10) } : undefined,
+    time: u.time,
+  }));
+
+  const employees = rawEmployees.map((e: any) => ({
+    id: e._id,
+    name: [e.firstName, e.middleName, e.lastName].filter(Boolean).join(' '),
+  }));
 
   // Handle search input change
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -151,24 +173,22 @@ const UnavailabilityPage: React.FC = () => {
     setConfirmDialogOpen(false);
   };
 
-  // Handle approve action
   const handleApprove = (request: Unavailability) => {
-    console.log('Approving request:', request);
-    // In a real app, this would make an API call
+    if (!request._id) return;
+    approveMutation.mutate({ id: request._id, action: 'approved' });
     handleConfirmDialogClose();
   };
 
-  // Handle reject action
   const handleReject = (request: Unavailability) => {
-    console.log('Rejecting request:', request);
-    // In a real app, this would make an API call
+    if (!request._id) return;
+    approveMutation.mutate({ id: request._id, action: 'rejected' });
     handleConfirmDialogClose();
   };
 
   // Function to get employee name by ID
   const getEmployeeName = (id: string | number): string => {
-    const employee = employees.find(emp => emp.id === id);
-    return employee ? employee.name : 'Unknown';
+    const employee = employees.find((emp: any) => emp.id === id || emp.id === String(id));
+    return employee ? (employee as any).name : 'Unknown';
   };
 
   // Function to determine status color

@@ -102,3 +102,16 @@
     overflow: auto !important;
     height: 100%;
 }
+
+.rota-fullscreen {
+    position: fixed !important;
+    inset: 64px 0 0 0; // below the AppBar (64px tall)
+    z-index: 1200;
+    background: #fff;
+    overflow: auto;
+    height: calc(100vh - 64px) !important;
+}
+
+body.dark-mode .rota-fullscreen {
+    background: #121212;
+}

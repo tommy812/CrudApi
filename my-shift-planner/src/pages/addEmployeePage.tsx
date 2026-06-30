@@ -22,19 +22,31 @@ import {
   Cancel as CancelIcon,
   Work as WorkIcon,
 } from '@mui/icons-material';
-import { mockEmployees, mockRoles } from '../mockData/mockData';
-import { Employee, Role } from '../types/types';
+import { Role } from '../types/types';
+import { useCreateEmployee } from '../hooks/useEmployees';
+import { useQuery } from '@tanstack/react-query';
+import api from '../services/api';
+import { useRestaurantContext } from '../context/RestaurantContext';
 
 import './addEmployeePage.scss';
 
 const AddEmployeePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [roles] = useState<Role[]>(mockRoles);
-  
-  const [newEmployee, setNewEmployee] = useState<Partial<Employee>>({
-    name: '',
-    roles: [],
+  const { activeRestaurant } = useRestaurantContext();
+  const createEmployee = useCreateEmployee();
+
+  const { data: rawRoles = [] } = useQuery({
+    queryKey: ['roles'],
+    queryFn: () => api.get('/roles').then(r => r.data),
+  });
+  const roles: Role[] = rawRoles.map((r: any) => ({ id: r._id, name: r.name, color: r.color }));
+
+  const [newEmployee, setNewEmployee] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    roles: [] as string[],
     payrate: 15,
     minHours: 16,
     profilePicture: '',
@@ -74,10 +86,10 @@ const AddEmployeePage: React.FC = () => {
     }
   };
 
-  const handleRoleChange = (event: SelectChangeEvent<number[]>) => {
+  const handleRoleChange = (event: SelectChangeEvent<string[]>) => {
     setNewEmployee({
       ...newEmployee,
-      roles: event.target.value as number[],
+      roles: event.target.value as string[],
     });
     
     // Clear error when field is edited
@@ -89,69 +101,51 @@ const AddEmployeePage: React.FC = () => {
     }
   };
 
-  const getRoleName = (roleId: number): string => {
-    const role = roles.find(r => r.id === roleId);
+  const getRoleName = (roleId: string): string => {
+    const role = roles.find(r => String(r.id) === String(roleId));
     return role ? role.name : '';
   };
 
-  const getRoleColor = (roleId: number): string => {
-    const role = roles.find(r => r.id === roleId);
+  const getRoleColor = (roleId: string): string => {
+    const role = roles.find(r => String(r.id) === String(roleId));
     return role?.color || '#eee';
   };
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
-    
-    if (!newEmployee.name?.trim()) {
-      newErrors.name = 'Name is required';
-    }
-    
-    if (!newEmployee.roles || newEmployee.roles.length === 0) {
-      newErrors.roles = 'At least one role is required';
-    }
-    
-    if (newEmployee.payrate === undefined || newEmployee.payrate <= 0) {
-      newErrors.payrate = 'Pay rate must be greater than 0';
-    }
-    
-    if (newEmployee.minHours === undefined || newEmployee.minHours < 0) {
-      newErrors.minHours = 'Minimum hours cannot be negative';
-    }
-    
+    if (!newEmployee.firstName?.trim()) newErrors.firstName = 'First name is required';
+    if (!newEmployee.lastName?.trim())  newErrors.lastName  = 'Last name is required';
+    if (!newEmployee.email?.trim())     newErrors.email     = 'Email is required';
+    if (!newEmployee.roles || newEmployee.roles.length === 0) newErrors.roles = 'At least one role is required';
+    if (!newEmployee.payrate || newEmployee.payrate <= 0) newErrors.payrate = 'Pay rate must be greater than 0';
+    if (newEmployee.minHours === undefined || newEmployee.minHours < 0) newErrors.minHours = 'Minimum hours cannot be negative';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!validateForm()) return;
-    
     setIsSubmitting(true);
-    
-    // Simulate API call to save new employee
-    setTimeout(() => {
-      // Generate new ID (in a real app, this would come from the backend)
-      const newId = Math.max(...mockEmployees.map(e => Number(e.id))) + 1;
-      
-      const completeEmployee: Employee = {
-        id: newId,
-        name: newEmployee.name!,
-        roles: newEmployee.roles as number[],
-        payrate: newEmployee.payrate!,
-        minHours: newEmployee.minHours!,
+    try {
+      const nameParts = newEmployee.firstName.trim().split(' ');
+      await createEmployee.mutateAsync({
+        firstName: nameParts[0],
+        lastName: newEmployee.lastName,
+        email: newEmployee.email,
+        jobRoles: newEmployee.roles,
+        restaurants: activeRestaurant ? [activeRestaurant._id] : [],
+        payrate: newEmployee.payrate,
+        minHoursPerWeek: newEmployee.minHours,
         profilePicture: newEmployee.profilePicture || '',
-      };
-      
-      // In a real app, you would send this to an API
-      console.log('New employee to be saved:', completeEmployee);
-      
+        authRole: 'staff',
+      } as any);
       setSubmitSuccess(true);
+      setTimeout(() => navigate('/employees'), 1500);
+    } catch (err: any) {
+      setErrors({ submit: err?.response?.data?.message || 'Failed to save employee.' });
+    } finally {
       setIsSubmitting(false);
-      
-      // Redirect after successful submission
-      setTimeout(() => {
-        navigate('/employees');
-      }, 1500);
-    }, 1000);
+    }
   };
 
   const handleCancel = () => {
@@ -190,15 +184,41 @@ const AddEmployeePage: React.FC = () => {
 
       <Paper elevation={2} sx={{ p: 3 }}>
         <Stack spacing={3}>
+          {errors.submit && <Alert severity="error">{errors.submit}</Alert>}
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <TextField
+              fullWidth
+              label="First Name"
+              name="firstName"
+              value={newEmployee.firstName}
+              onChange={handleInputChange}
+              required
+              error={!!errors.firstName}
+              helperText={errors.firstName}
+              disabled={isSubmitting}
+            />
+            <TextField
+              fullWidth
+              label="Last Name"
+              name="lastName"
+              value={newEmployee.lastName}
+              onChange={handleInputChange}
+              required
+              error={!!errors.lastName}
+              helperText={errors.lastName}
+              disabled={isSubmitting}
+            />
+          </Box>
           <TextField
             fullWidth
-            label="Full Name"
-            name="name"
-            value={newEmployee.name}
+            label="Email"
+            name="email"
+            type="email"
+            value={newEmployee.email}
             onChange={handleInputChange}
             required
-            error={!!errors.name}
-            helperText={errors.name}
+            error={!!errors.email}
+            helperText={errors.email}
             disabled={isSubmitting}
           />
           
@@ -208,12 +228,12 @@ const AddEmployeePage: React.FC = () => {
               labelId="roles-label"
               multiple
               name="roles"
-              value={newEmployee.roles || []}
-              onChange={handleRoleChange}
+              value={newEmployee.roles || [] as any}
+              onChange={handleRoleChange as any}
               disabled={isSubmitting}
               renderValue={(selected) => (
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                  {(selected as number[]).map((roleId) => (
+                  {(selected as string[]).map((roleId) => (
                     <Chip 
                       key={roleId}
                       label={getRoleName(roleId)}
@@ -229,7 +249,7 @@ const AddEmployeePage: React.FC = () => {
               )}
             >
               {roles.map((role) => (
-                <MenuItem key={role.id} value={role.id}>
+                <MenuItem key={String(role.id)} value={String(role.id)}>
                   <Box 
                     component="span" 
                     sx={{ 

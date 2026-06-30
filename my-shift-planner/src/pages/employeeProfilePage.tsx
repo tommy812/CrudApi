@@ -36,10 +36,18 @@ import {
   Save as SaveIcon,
   Cancel as CancelIcon,
   AttachMoney as MoneyIcon,
+  Description as DocumentIcon,
 } from '@mui/icons-material';
-import { mockEmployees, mockRoles, mockShifts, mockUnavailability } from '../mockData/mockData';
 import { Employee, Role, Shift, Unavailability } from '../types/types';
+import { useEmployee, useUpdateEmployee } from '../hooks/useEmployees';
+import { useQuery } from '@tanstack/react-query';
+import { useShifts } from '../hooks/useShifts';
+import { useUnavailabilities } from '../hooks/useUnavailability';
+import { useRestaurantContext } from '../context/RestaurantContext';
+import api from '../services/api';
+import { CircularProgress } from '@mui/material';
 import PayrollReport from '../components/payroll/PayrollReport';
+import DocumentsPanel from '../components/documents/DocumentsPanel';
 
 // Create a CSS file for employee profile
 import './employeeProfilePage.scss';
@@ -74,34 +82,60 @@ const EmployeeProfilePage: React.FC = () => {
   const { employeeId } = useParams<{ employeeId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const [employee, setEmployee] = useState<Employee | null>(null);
-  const [roles, setRoles] = useState<Role[]>(mockRoles);
-  const [shifts, setShifts] = useState<Shift[]>([]);
-  const [unavailability, setUnavailability] = useState<Unavailability[]>([]);
+  const { activeRestaurant } = useRestaurantContext();
+  const updateEmployee = useUpdateEmployee();
+
+  const { data: apiEmployee, isLoading: empLoading } = useEmployee(employeeId || '');
+  const { data: rawRoles = [] } = useQuery({ queryKey: ['roles'], queryFn: () => api.get('/roles').then(r => r.data) });
+  const { data: apiShifts = [] } = useShifts({ restaurant: activeRestaurant?._id, employee: employeeId });
+  const { data: apiUnavailability = [] } = useUnavailabilities({ employee: employeeId });
+
+  const roles: Role[] = rawRoles.map((r: any) => ({ id: r._id, name: r.name, color: r.color }));
+
+  // Normalise API employee → local Employee shape
+  const employee: Employee | null = apiEmployee ? {
+    id: apiEmployee._id,
+    name: [apiEmployee.firstName, apiEmployee.middleName, apiEmployee.lastName].filter(Boolean).join(' '),
+    roles: apiEmployee.jobRoles?.map((r: any) => r._id) ?? [],
+    payrate: apiEmployee.payrate,
+    minHours: apiEmployee.minHoursPerWeek,
+    profilePicture: apiEmployee.profilePicture || '',
+    status: apiEmployee.status,
+  } : null;
+
+  const shifts: Shift[] = apiShifts.map((s: any) => ({
+    id: s._id,
+    shiftDate: s.shiftDate?.slice(0, 10) ?? '',
+    startTime: s.startTime,
+    endTime: s.endTime,
+    breakDuration: s.breakDuration,
+    notes: s.notes,
+    employeeId: s.employee?._id ?? '',
+    employeeRole: s.jobRole?._id,
+    status: s.status,
+  }));
+
+  const unavailability: Unavailability[] = apiUnavailability.map((u: any) => ({
+    employeeId: u.employee?._id ?? '',
+    reason: u.reason,
+    status: u.status,
+    requestedOn: u.requestedOn,
+    approvedOn: u.approvedOn,
+    approvedBy: u.approvedBy?._id,
+    type: u.type,
+    unavailableDays: u.unavailableDays,
+    date: u.date,
+    dateRange: u.dateRange,
+    time: u.time,
+  }));
+
   const [isEditing, setIsEditing] = useState(false);
   const [editedEmployee, setEditedEmployee] = useState<Employee | null>(null);
   const [tabValue, setTabValue] = useState(0);
 
   useEffect(() => {
-    // Find employee by ID
-    const foundEmployee = mockEmployees.find(emp => emp.id.toString() === employeeId);
-    if (foundEmployee) {
-      setEmployee(foundEmployee);
-      setEditedEmployee({ ...foundEmployee });
-    }
-
-    // Get employee shifts
-    const employeeShifts = mockShifts.filter(shift => 
-      shift.employeeId.toString() === employeeId
-    );
-    setShifts(employeeShifts);
-
-    // Get employee unavailability
-    const employeeUnavailability = mockUnavailability.filter(
-      unavailable => unavailable.employeeId.toString() === employeeId
-    );
-    setUnavailability(employeeUnavailability);
-  }, [employeeId]);
+    if (employee) setEditedEmployee({ ...employee });
+  }, [apiEmployee]);
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
@@ -116,12 +150,20 @@ const EmployeeProfilePage: React.FC = () => {
     setIsEditing(false);
   };
 
-  const handleSaveEdit = () => {
-    if (editedEmployee) {
-      setEmployee(editedEmployee);
-      // In a real application, you would save to the backend here
-      setIsEditing(false);
-    }
+  const handleSaveEdit = async () => {
+    if (!editedEmployee || !employeeId) return;
+    const nameParts = editedEmployee.name.trim().split(' ');
+    await updateEmployee.mutateAsync({
+      id: employeeId,
+      payload: {
+        firstName: nameParts[0],
+        lastName: nameParts.slice(-1)[0],
+        payrate: editedEmployee.payrate,
+        minHoursPerWeek: editedEmployee.minHours,
+        jobRoles: editedEmployee.roles as string[],
+      } as any,
+    });
+    setIsEditing(false);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -192,6 +234,10 @@ const EmployeeProfilePage: React.FC = () => {
       navigate('/employees');
     }
   };
+
+  if (empLoading) {
+    return <Box display="flex" justifyContent="center" alignItems="center" height="60vh"><CircularProgress /></Box>;
+  }
 
   if (!employee) {
     return (
@@ -400,6 +446,7 @@ const EmployeeProfilePage: React.FC = () => {
           <Tab label="Shifts" />
           <Tab label="Unavailability" />
           <Tab label="Pay Report" icon={<MoneyIcon />} iconPosition="start" />
+          <Tab label="Documents" icon={<DocumentIcon />} iconPosition="start" />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
@@ -527,6 +574,10 @@ const EmployeeProfilePage: React.FC = () => {
 
         <TabPanel value={tabValue} index={2}>
           <PayrollReport employeeId={employeeId} />
+        </TabPanel>
+
+        <TabPanel value={tabValue} index={3}>
+          <DocumentsPanel employeeId={employeeId || ''} />
         </TabPanel>
       </Paper>
     </Box>

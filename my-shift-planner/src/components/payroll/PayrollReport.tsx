@@ -34,8 +34,10 @@ import {
   AttachMoney as MoneyIcon,
   Summarize as SummarizeIcon
 } from '@mui/icons-material';
-import { mockEmployees, mockShifts, mockRoles } from '../../mockData/mockData';
-import { Employee, Shift, Role } from '../../types/types';
+import jsPDF from 'jspdf';
+import { autoTable } from 'jspdf-autotable';
+import { useRestaurantContext } from '../../context/RestaurantContext';
+import { usePayrollSummary, useDownloadPayrollCSV } from '../../hooks/usePayroll';
 import { 
   startOfMonth, 
   endOfMonth, 
@@ -114,92 +116,31 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ employeeId }) => {
     }
   }, [endDateString]);
   
-  // Select current data based on date range and employee filter
-  const payrollData = useMemo(() => {
-    try {
-      // Filter shifts by date range
-      const filteredShifts = mockShifts.filter(shift => {
-        try {
-          const shiftDate = parseISO(shift.shiftDate);
-          return isWithinInterval(shiftDate, { start: startDate, end: endDate });
-        } catch (error) {
-          console.error("Error parsing shift date:", error);
-          return false;
-        }
-      });
-      
-      // Filter by employee if employeeId is provided
-      const filteredByEmployee = employeeId 
-        ? filteredShifts.filter(shift => shift.employeeId.toString() === employeeId.toString())
-        : filteredShifts;
-      
-      // Get unique employee IDs
-      const uniqueEmployeeIds = Array.from(new Set(filteredByEmployee.map(s => s.employeeId)));
-      
-      // Calculate payroll data for each employee
-      return uniqueEmployeeIds.map(id => {
-        const employee = mockEmployees.find(e => e.id === id);
-        if (!employee) return null;
-        
-        const employeeShifts = filteredByEmployee.filter(s => s.employeeId === id);
-        
-        // Calculate total hours
-        let totalMinutes = 0;
-        employeeShifts.forEach(shift => {
-          try {
-            const startMinutes = parseTime(shift.startTime);
-            const endMinutes = parseTime(shift.endTime);
-            
-            // Ensure valid time values
-            if (isNaN(startMinutes) || isNaN(endMinutes)) {
-              console.error("Invalid time format:", shift.startTime, shift.endTime);
-              return;
-            }
-            
-            let shiftMinutes = endMinutes > startMinutes 
-              ? endMinutes - startMinutes 
-              : (24 * 60) - startMinutes + endMinutes;
-            
-            // Subtract break time (ensure it's a number)
-            const breakDuration = typeof shift.breakDuration === 'number' ? shift.breakDuration : 0;
-            shiftMinutes -= breakDuration;
-            
-            totalMinutes += shiftMinutes;
-          } catch (error) {
-            console.error("Error calculating shift time:", error);
-          }
-        });
-        
-        const totalHours = totalMinutes / 60;
-        const totalPay = totalHours * employee.payrate;
-        
-        // Get role information
-        const roles = employee.roles.map(roleId => {
-          const role = mockRoles.find(r => r.id === roleId);
-          return role ? role.name : 'Unknown';
-        });
-        
-        const roleColors = employee.roles.map(roleId => {
-          const role = mockRoles.find(r => r.id === roleId);
-          return role?.color || '#ccc';
-        });
-        
-        return {
-          employeeId: employee.id,
-          employeeName: employee.name,
-          totalHours,
-          payrate: employee.payrate,
-          totalPay,
-          roles,
-          roleColors,
-          shiftCount: employeeShifts.length
-        };
-      }).filter(Boolean) as PayrollData[];
-    } catch (error) {
-      console.error("Error generating payroll data:", error);
-      return [];
-    }
-  }, [startDate, endDate, employeeId]);
+  const { activeRestaurant } = useRestaurantContext();
+  const downloadCSV = useDownloadPayrollCSV();
+
+  const { data: payrollSummary, isLoading: payrollLoading } = usePayrollSummary({
+    restaurant: activeRestaurant?._id ?? '',
+    weekStart: startDate,
+    weekEnd: endDate,
+  });
+
+  // Map API response to the local PayrollData shape
+  const payrollData: PayrollData[] = useMemo(() => {
+    if (!payrollSummary) return [];
+    let rows = payrollSummary.rows.map(r => ({
+      employeeId: r.employeeId,
+      employeeName: r.name,
+      totalHours: r.totalHours,
+      payrate: r.payrate,
+      totalPay: r.totalPay,
+      roles: [],
+      roleColors: [],
+      shiftCount: r.shifts.length,
+    }));
+    if (employeeId) rows = rows.filter(r => r.employeeId === String(employeeId));
+    return rows;
+  }, [payrollSummary, employeeId]);
   
   // Parse time string (e.g., "09:00") to minutes since midnight
   const parseTime = (timeString: string): number => {
@@ -255,63 +196,49 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ employeeId }) => {
   }, [timeRange]);
 
   // Export to CSV
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
+    if (!activeRestaurant) return;
     setExportLoading(true);
-    
-    // CSV Header
-    const headers = [
-      'Employee ID',
-      'Employee Name',
-      'Roles',
-      'Pay Rate (£)',
-      'Total Hours',
-      'Total Pay (£)',
-      'Shift Count'
-    ];
-    
-    // Process data for CSV
-    const csvData = payrollData.map(data => [
-      data.employeeId,
-      data.employeeName,
-      data.roles.join(', '),
-      data.payrate.toFixed(2),
-      data.totalHours.toFixed(2),
-      data.totalPay.toFixed(2),
-      data.shiftCount
-    ]);
-    
-    // Create CSV content
-    let csvContent = headers.join(',') + '\n';
-    csvData.forEach(row => {
-      // Ensure proper CSV escaping for fields that might contain commas
-      const escapedRow = row.map(field => {
-        // If field contains comma, quote, or newline, wrap in quotes and escape quotes
-        if (typeof field === 'string' && (field.includes(',') || field.includes('"') || field.includes('\n'))) {
-          return `"${field.replace(/"/g, '""')}"`;
-        }
-        return field;
+    try {
+      await downloadCSV.mutateAsync({
+        restaurant: activeRestaurant._id,
+        weekStart: format(startDate, 'yyyy-MM-dd'),
+        weekEnd: format(endDate, 'yyyy-MM-dd'),
       });
-      csvContent += escapedRow.join(',') + '\n';
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  // Export to PDF
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    const venueName = activeRestaurant?.name ?? 'Venue';
+    const title = employeeId ? 'Employee Pay Report' : 'Payroll Report';
+
+    doc.setFontSize(16);
+    doc.text(title, 14, 16);
+    doc.setFontSize(10);
+    doc.text(`${venueName}  •  ${formattedStartDate} – ${formattedEndDate}`, 14, 24);
+    doc.text(`Total Hours: ${totalHoursAll.toFixed(2)}  |  Total Shifts: ${totalShiftsAll}  |  Total Pay: £${totalPayAll.toFixed(2)}`, 14, 31);
+
+    autoTable(doc, {
+      startY: 37,
+      head: [['Employee', 'Pay Rate (£/hr)', 'Hours', 'Shifts', 'Total Pay (£)']],
+      body: sortedPayrollData.map(d => [
+        d.employeeName,
+        d.payrate.toFixed(2),
+        d.totalHours.toFixed(2),
+        d.shiftCount,
+        `£${d.totalPay.toFixed(2)}`,
+      ]),
+      foot: [['Total', '', totalHoursAll.toFixed(2), totalShiftsAll, `£${totalPayAll.toFixed(2)}`]],
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [25, 118, 210] },
+      footStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
     });
-    
-    // Create and download the file
-    const encodedUri = encodeURI('data:text/csv;charset=utf-8,' + csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    
-    // Set filename with date range included
-    const startDateStr = format(startDate, 'yyyy-MM-dd');
-    const endDateStr = format(endDate, 'yyyy-MM-dd');
-    const fileName = employeeId 
-      ? `payroll_employee_${employeeId}_${startDateStr}_to_${endDateStr}.csv`
-      : `payroll_all_employees_${startDateStr}_to_${endDateStr}.csv`;
-    
-    link.setAttribute('download', fileName);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    setTimeout(() => setExportLoading(false), 500);
+
+    doc.save(`payroll_${format(startDate, 'yyyy-MM-dd')}_${format(endDate, 'yyyy-MM-dd')}.pdf`);
   };
 
   // Sort payroll data by employee name
@@ -340,16 +267,28 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ employeeId }) => {
           </Typography>
         }
         action={
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<DownloadIcon />}
-            onClick={handleExportCSV}
-            disabled={payrollData.length === 0 || exportLoading}
-            size="small"
-          >
-            {exportLoading ? "Exporting..." : "Export CSV"}
-          </Button>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="outlined"
+              color="primary"
+              startIcon={<DownloadIcon />}
+              onClick={handleExportPDF}
+              disabled={payrollData.length === 0}
+              size="small"
+            >
+              Export PDF
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={<DownloadIcon />}
+              onClick={handleExportCSV}
+              disabled={payrollData.length === 0 || exportLoading}
+              size="small"
+            >
+              {exportLoading ? "Exporting..." : "Export CSV"}
+            </Button>
+          </Stack>
         }
       />
       
