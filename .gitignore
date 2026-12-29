@@ -12,3 +12,5 @@ my-shift-planner/dist/
 
 # OS
 .DS_Store
+.allai/
+.DS_Store
